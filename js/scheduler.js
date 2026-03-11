@@ -86,7 +86,7 @@ class ScheduleGenerator {
             let bestResult = null;
             let bestScore = {
                 maxEncounter: Infinity,
-                minEncounter: -Infinity
+                encounterVariance: Infinity
             };
 
             for (let iter = 0; iter < iterations; iter++) {
@@ -96,14 +96,14 @@ class ScheduleGenerator {
                 // 生成新的赛程
                 const result = this.generate();
             
-                // 比较质量：先比较maxEncounter（越小越好），再比较minEncounter（越大越好）
+                // 比较质量：先比较maxEncounter（越小越好），再比较encounterVariance（越小越好）
                 const isCurrentBetter = this.compareQuality(result.stats, bestScore);
             
                 if (isCurrentBetter) {
                     bestResult = result;
                     bestScore = {
                         maxEncounter: result.stats.maxEncounter,
-                        minEncounter: result.stats.minEncounter
+                        encounterVariance: result.stats.encounterVariance
                     };
                 }
 
@@ -117,7 +117,7 @@ class ScheduleGenerator {
             bestResult.iterations = iterations;
             bestResult.optimizationInfo = {
                 maxEncounter: bestScore.maxEncounter,
-                minEncounter: bestScore.minEncounter
+                encounterVariance: bestScore.encounterVariance
             };
 
             return bestResult;
@@ -138,8 +138,8 @@ class ScheduleGenerator {
                 return false;
             }
         
-            // 相遇碰撞度最大值相同时，比较最小值（越大越好）
-            if (current.minEncounter > best.minEncounter) {
+            // 相遇碰撞度最大值相同时，比较方差（越小越好）
+            if (current.encounterVariance < best.encounterVariance) {
                 return true;
             }
         
@@ -154,19 +154,33 @@ class ScheduleGenerator {
          */
         getDetailedStats(maxEncounter) {
             let minEncounter = Infinity;
+            let encounterSum = 0;
+            let encounterSquareSum = 0;
+            let pairCount = 0;
+
             for (let i = 0; i < this.teamCount; i++) {
                 for (let j = i + 1; j < this.teamCount; j++) {
-                    if (this.encounters[i][j] < minEncounter) {
-                        minEncounter = this.encounters[i][j];
+                    const encounterCount = this.encounters[i][j];
+                    if (encounterCount < minEncounter) {
+                        minEncounter = encounterCount;
                     }
+                    encounterSum += encounterCount;
+                    encounterSquareSum += encounterCount * encounterCount;
+                    pairCount++;
                 }
             }
+
+            const encounterMean = pairCount > 0 ? encounterSum / pairCount : 0;
+            const encounterVariance = pairCount > 0
+                ? encounterSquareSum / pairCount - encounterMean * encounterMean
+                : 0;
         
             return {
                 maxGames: Math.max(...this.gamesPlayed),
                 minGames: Math.min(...this.gamesPlayed),
                 maxEncounter,
-                minEncounter
+                minEncounter,
+                encounterVariance
             };
     }
 
