@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>四人局团队赛程编排器</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="container">
+    <h1>🏆 四人局团队赛程编排器</h1>
+    <p>基于贪心启发式算法，自动平衡出场次数并最小化队伍重复相遇率。</p>
+    <div class="input-group">
+        <div class="input-item">
+            <label for="teamCount">总队伍数 (N)</label>
+            <input type="number" id="teamCount" value="10" min="4" max="32">
+        </div>
+        <div class="input-item">
+            <label for="roundCount">比赛轮数 (M)</label>
+            <input type="number" id="roundCount" value="60" min="1" max="640">
+        </div>
+        <div class="input-item">
+            <label for="matchPerRound">每轮开局数 (K)</label>
+            <input type="number" id="matchPerRound" value="2" min="1" max="8">
+        </div>
+        <button onclick="generateSchedule()">生成赛程</button>
+    </div>
+    <div id="resultArea" style="display: none;">
+        <h2>📊 编排统计</h2>
+        <div class="stats-box" id="statsArea"></div>
+        <h2>📅 详细赛程</h2>
+        <div style="overflow-x: auto;">
+            <table id="scheduleTable">
+                <thead>
+                    <tr id="scheduleHead"></tr>
+                </thead>
+                <tbody id="scheduleBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+<script src="js/scheduler.js"></script>
+<script src="js/renderer.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
