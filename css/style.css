@@ -225,3 +225,25 @@ th {
     padding: 4px 0;
     font-weight: 600;
 }
+
+.stats-box table {
+    border-collapse: collapse;
+    width: 100%;
+    margin-bottom: 12px;
+}
+
+.stats-box table th,
+.stats-box table td {
+    border: 1px solid #dee2e6;
+    padding: 8px;
+    text-align: left;
+}
+
+.stats-box table th {
+    background-color: #e9ecef;
+    font-weight: 600;
+}
+
+.stats-box table tr:hover {
+    background-color: #f8f9fa;
+}
