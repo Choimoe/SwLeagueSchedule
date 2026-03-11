@@ -33,6 +33,7 @@ class ScheduleApp {
         this.isGenerating = false;
         this.currentResult = null;
         this.currentConfig = null;
+        this.activeWorkers = [];
 
         this.initializeEventListeners();
         this.updateInputState();
@@ -126,8 +127,8 @@ class ScheduleApp {
         if (4 * K > N) {
             return { ok: false, message: '需满足 4 × K ≤ N。' };
         }
-        if (iterations < 1 || iterations > 10000) {
-            return { ok: false, message: '优化次数范围应为 1 ~ 10000。' };
+        if (iterations < 1 || iterations > 1000000) {
+            return { ok: false, message: '优化次数范围应为 1 ~ 1000000。' };
         }
 
         return { ok: true, values: { N, M, K, iterations } };
@@ -175,7 +176,7 @@ class ScheduleApp {
     /**
      * 生成赛程
      */
-    generateSchedule() {
+    async generateSchedule() {
         if (this.isGenerating) {
             alert("正在计算中，请稍候...");
             return;
@@ -199,18 +200,9 @@ class ScheduleApp {
             this.updateInputState();
 
             // 使用 setTimeout 让UI先响应
-            setTimeout(() => {
+            setTimeout(async () => {
                 try {
-                    const generator = new ScheduleGenerator(N, M, K);
-
-                    let result;
-                    if (iterations > 1) {
-                        result = generator.generateOptimal(iterations, (current, total) => {
-                            this.renderer.renderProgress(current, total);
-                        });
-                    } else {
-                        result = generator.generate();
-                    }
+                    const result = await this.generateScheduleResult(N, M, K, iterations);
 
                     this.renderer.render(
                         result.schedule,
@@ -232,10 +224,135 @@ class ScheduleApp {
                 }
             }, 0);
         } catch (error) {
+            this.terminateWorkers();
             alert(`错误：${error.message}`);
             this.isGenerating = false;
             this.updateInputState();
         }
+    }
+
+    async generateScheduleResult(N, M, K, iterations) {
+        if (iterations <= 1) {
+            const generator = new ScheduleGenerator(N, M, K);
+            return generator.generate();
+        }
+
+        if (!this.supportsWorkers()) {
+            const generator = new ScheduleGenerator(N, M, K);
+            return generator.generateOptimal(iterations, (current, total) => {
+                this.renderer.renderProgress(current, total);
+            });
+        }
+
+        return this.generateScheduleWithWorkers(N, M, K, iterations);
+    }
+
+    supportsWorkers() {
+        return typeof Worker !== 'undefined';
+    }
+
+    getWorkerCount(iterations) {
+        const concurrency = Number(navigator.hardwareConcurrency) || 4;
+        return Math.max(1, Math.min(concurrency, iterations));
+    }
+
+    splitIterations(iterations, workerCount) {
+        const base = Math.floor(iterations / workerCount);
+        const remainder = iterations % workerCount;
+
+        return Array.from({ length: workerCount }, (_, index) => base + (index < remainder ? 1 : 0))
+            .filter(count => count > 0);
+    }
+
+    generateScheduleWithWorkers(N, M, K, iterations) {
+        return new Promise((resolve, reject) => {
+            const iterationChunks = this.splitIterations(iterations, this.getWorkerCount(iterations));
+            const progressMap = new Array(iterationChunks.length).fill(0);
+            let finishedWorkers = 0;
+            let bestResult = null;
+            let bestStats = null;
+            let settled = false;
+
+            this.terminateWorkers();
+            this.activeWorkers = [];
+
+            const finalize = (callback) => {
+                if (settled) {
+                    return;
+                }
+                settled = true;
+                this.terminateWorkers();
+                callback();
+            };
+
+            const updateProgress = () => {
+                const completed = progressMap.reduce((sum, value) => sum + value, 0);
+                this.renderer.renderProgress(completed, iterations);
+            };
+
+            iterationChunks.forEach((workerIterations, workerIndex) => {
+                const worker = new Worker('js/scheduler-worker.js');
+                this.activeWorkers.push(worker);
+
+                worker.onmessage = ({ data }) => {
+                    if (settled) {
+                        return;
+                    }
+
+                    if (data.type === 'progress') {
+                        progressMap[workerIndex] = data.completed;
+                        updateProgress();
+                        return;
+                    }
+
+                    if (data.type === 'error') {
+                        finalize(() => reject(new Error(data.message || '并行计算失败。')));
+                        return;
+                    }
+
+                    if (data.type === 'done') {
+                        progressMap[workerIndex] = workerIterations;
+                        updateProgress();
+
+                        const workerResult = data.result;
+                        if (isScheduleStatsBetter(workerResult.stats, bestStats)) {
+                            bestResult = workerResult;
+                            bestStats = workerResult.stats;
+                        }
+
+                        finishedWorkers += 1;
+                        if (finishedWorkers === iterationChunks.length) {
+                            finalize(() => resolve({
+                                ...bestResult,
+                                iterations,
+                                workerCount: iterationChunks.length,
+                                optimizationInfo: {
+                                    maxEncounter: bestStats.maxEncounter,
+                                    encounterVariance: bestStats.encounterVariance
+                                }
+                            }));
+                        }
+                    }
+                };
+
+                worker.onerror = (event) => {
+                    finalize(() => reject(new Error(event.message || 'Worker 执行失败。')));
+                };
+
+                worker.postMessage({
+                    teamCount: N,
+                    roundCount: M,
+                    matchPerRound: K,
+                    iterations: workerIterations,
+                    progressStep: Math.max(1, Math.floor(workerIterations / 20))
+                });
+            });
+        });
+    }
+
+    terminateWorkers() {
+        this.activeWorkers.forEach(worker => worker.terminate());
+        this.activeWorkers = [];
     }
 
     randomizeCurrentSchedule() {

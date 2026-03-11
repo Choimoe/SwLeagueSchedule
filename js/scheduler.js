@@ -3,6 +3,41 @@
  * 基于贪心启发式算法，自动平衡出场次数并最小化队伍重复相遇率
  */
 
+/**
+ * 比较两个赛程统计结果的优先级
+ * @param {Object} current - 当前统计信息
+ * @param {Object|null} best - 当前最优统计信息
+ * @returns {boolean} 当前结果是否更优
+ */
+function isScheduleStatsBetter(current, best) {
+    if (!best) {
+        return true;
+    }
+
+    if (current.maxEncounter < best.maxEncounter) {
+        return true;
+    }
+    if (current.maxEncounter > best.maxEncounter) {
+        return false;
+    }
+
+    if (current.encounterVariance < best.encounterVariance) {
+        return true;
+    }
+    if (current.encounterVariance > best.encounterVariance) {
+        return false;
+    }
+
+    if (current.minEncounter > best.minEncounter) {
+        return true;
+    }
+    if (current.minEncounter < best.minEncounter) {
+        return false;
+    }
+
+    return current.maxGames < best.maxGames;
+}
+
 class ScheduleGenerator {
     /**
      * 构造函数
@@ -130,20 +165,7 @@ class ScheduleGenerator {
          * @returns {boolean} 当前解是否更优
          */
         compareQuality(current, best) {
-            // 首先比较相遇碰撞度最大值（越小越好）
-            if (current.maxEncounter < best.maxEncounter) {
-                return true;
-            }
-            if (current.maxEncounter > best.maxEncounter) {
-                return false;
-            }
-        
-            // 相遇碰撞度最大值相同时，比较方差（越小越好）
-            if (current.encounterVariance < best.encounterVariance) {
-                return true;
-            }
-        
-            return false;
+            return isScheduleStatsBetter(current, best);
         }
 
         /**
@@ -356,4 +378,9 @@ function calculateStatistics(gamesPlayed, encounters, teamCount) {
         minEncounter,
         quality: maxEncounter  // 解的质量指标：相遇最大值
     };
+}
+
+if (typeof self !== 'undefined') {
+    self.ScheduleGenerator = ScheduleGenerator;
+    self.isScheduleStatsBetter = isScheduleStatsBetter;
 }

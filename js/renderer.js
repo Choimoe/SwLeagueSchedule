@@ -77,6 +77,7 @@ class ScheduleRenderer {
             optimizationInfo = `
                 <p style="margin-top: 12px; font-size: 0.9em; color: #666;">
                     <strong>优化次数</strong>：${fullResult.iterations}<br>
+                    ${fullResult.workerCount ? `<strong>并行线程</strong>：${fullResult.workerCount}<br>` : ''}
                     <span style="color: #28a745;">最大对战次数：${stats.maxEncounter}</span> | 
                     <span style="color: #dc3545;">最小对战次数：${stats.minEncounter}</span>
                 </p>
