@@ -23,17 +23,27 @@
             <label for="matchPerRound">每轮开局数 (K)</label>
             <input type="number" id="matchPerRound" value="2" min="1" max="8">
         </div>
-        <div class="input-item">
-            <label for="iterations">优化次数</label>
-            <input type="number" id="iterations" value="1" min="1" max="10000">
-        </div>
-        <div class="input-item input-item-wide">
-            <label for="teamNames">队伍名称（可选）</label>
-            <textarea id="teamNames" rows="3" placeholder="支持换行、逗号、顿号、竖线分隔"></textarea>
-        </div>
         <button id="generateBtn">生成赛程</button>
-        <button id="randomizeBtn" type="button">随机重排</button>
-        <button id="exportCsvBtn" type="button">导出 CSV</button>
+    </div>
+    
+    <div class="advanced-options">
+        <button id="advancedToggle" class="advanced-toggle">⚙️ 高级选项</button>
+        <div id="advancedPanel" class="advanced-panel collapsed">
+            <div class="input-group">
+                <div class="input-item">
+                    <label for="iterations">优化次数</label>
+                    <input type="number" id="iterations" value="1000" min="1" max="10000">
+                </div>
+                <div class="input-item input-item-wide">
+                    <label for="teamNames">队伍名称（可选）</label>
+                    <textarea id="teamNames" rows="3" placeholder="支持换行、逗号、顿号、竖线分隔"></textarea>
+                </div>
+            </div>
+            <div class="button-group">
+                <button id="randomizeBtn" type="button">随机重排</button>
+                <button id="exportCsvBtn" type="button">导出 CSV</button>
+            </div>
+        </div>
     </div>
     <div id="inputHint" class="input-hint">请输入参数后点击“生成赛程”。</div>
     <div id="progressArea" class="progress-area"></div>

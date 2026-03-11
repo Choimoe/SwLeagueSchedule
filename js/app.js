@@ -17,6 +17,10 @@ class ScheduleApp {
         this.randomizeBtn = document.getElementById('randomizeBtn');
         this.exportCsvBtn = document.getElementById('exportCsvBtn');
         this.inputHint = document.getElementById('inputHint');
+        
+        // Advanced options
+        this.advancedToggle = document.getElementById('advancedToggle');
+        this.advancedPanel = document.getElementById('advancedPanel');
 
         this.renderer = new ScheduleRenderer(
             'resultArea',
@@ -46,6 +50,13 @@ class ScheduleApp {
         }
         if (this.exportCsvBtn) {
             this.exportCsvBtn.addEventListener('click', () => this.exportCurrentTableToCsv());
+        }
+        
+        // Advanced options toggle
+        if (this.advancedToggle && this.advancedPanel) {
+            this.advancedToggle.addEventListener('click', () => {
+                this.advancedPanel.classList.toggle('collapsed');
+            });
         }
 
         // 支持 Enter 键生成赛程
