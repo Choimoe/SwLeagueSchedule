@@ -27,10 +27,15 @@
             <label for="iterations">优化次数</label>
             <input type="number" id="iterations" value="1" min="1" max="10000">
         </div>
-        <button id="generateBtn">生成</button>
+        <div class="input-item input-item-wide">
+            <label for="teamNames">队伍名称（可选）</label>
+            <textarea id="teamNames" rows="3" placeholder="支持换行、逗号、顿号、竖线分隔"></textarea>
+        </div>
+        <button id="generateBtn">生成赛程</button>
         <button id="randomizeBtn" type="button">随机重排</button>
         <button id="exportCsvBtn" type="button">导出 CSV</button>
     </div>
+    <div id="inputHint" class="input-hint">请输入参数后点击“生成赛程”。</div>
     <div id="progressArea" class="progress-area"></div>
     <div id="resultArea" class="result-area">
         <h2>📊 统计</h2>

@@ -43,6 +43,21 @@ input {
     width: 120px;
 }
 
+textarea {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+    width: 100%;
+    min-width: 320px;
+    resize: vertical;
+    font-family: inherit;
+}
+
+.input-item-wide {
+    width: 100%;
+    max-width: 540px;
+}
+
 button {
     padding: 10px 20px;
     background-color: #007bff;
@@ -57,6 +72,36 @@ button {
 
 button:hover {
     background-color: #0056b3;
+}
+
+button:disabled {
+    background-color: #94a3b8;
+    cursor: not-allowed;
+}
+
+#randomizeBtn,
+#exportCsvBtn {
+    background-color: #6c757d;
+}
+
+#randomizeBtn:hover,
+#exportCsvBtn:hover {
+    background-color: #545b62;
+}
+
+.input-hint {
+    margin-top: -8px;
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #64748b;
+}
+
+.input-hint.error {
+    color: #dc2626;
+}
+
+.input-hint.success {
+    color: #0f766e;
 }
 
 table {

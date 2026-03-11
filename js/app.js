@@ -12,9 +12,11 @@ class ScheduleApp {
         this.roundCountInput = document.getElementById('roundCount');
         this.matchPerRoundInput = document.getElementById('matchPerRound');
         this.iterationsInput = document.getElementById('iterations');
+        this.teamNamesInput = document.getElementById('teamNames');
         this.generateBtn = document.getElementById('generateBtn');
         this.randomizeBtn = document.getElementById('randomizeBtn');
         this.exportCsvBtn = document.getElementById('exportCsvBtn');
+        this.inputHint = document.getElementById('inputHint');
 
         this.renderer = new ScheduleRenderer(
             'resultArea',
@@ -29,6 +31,7 @@ class ScheduleApp {
         this.currentConfig = null;
 
         this.initializeEventListeners();
+        this.updateInputState();
     }
 
     /**
@@ -52,7 +55,110 @@ class ScheduleApp {
                     this.generateSchedule();
                 }
             });
+            input?.addEventListener('input', () => this.updateInputState());
+            input?.addEventListener('blur', () => {
+                this.normalizeInputValue(input);
+                this.updateInputState();
+            });
         });
+
+        this.teamNamesInput?.addEventListener('input', () => this.updateInputState());
+        this.teamNamesInput?.addEventListener('blur', () => {
+            const names = this.parseTeamNames(this.teamNamesInput.value);
+            if (names.length > 0) {
+                this.teamCountInput.value = String(names.length);
+            }
+            this.updateInputState();
+        });
+    }
+
+    normalizeInputValue(input) {
+        if (!input) {
+            return;
+        }
+
+        const min = Number(input.min);
+        const max = Number(input.max);
+        let value = Number(input.value);
+
+        if (!Number.isFinite(value)) {
+            value = Number(input.defaultValue || min || 0);
+        }
+        if (Number.isFinite(min)) {
+            value = Math.max(min, value);
+        }
+        if (Number.isFinite(max)) {
+            value = Math.min(max, value);
+        }
+
+        input.value = String(Math.trunc(value));
+    }
+
+    getValidatedParams() {
+        const N = Number(this.teamCountInput?.value);
+        const M = Number(this.roundCountInput?.value);
+        const K = Number(this.matchPerRoundInput?.value);
+        const iterations = Number(this.iterationsInput?.value);
+
+        if (!Number.isInteger(N) || !Number.isInteger(M) || !Number.isInteger(K) || !Number.isInteger(iterations)) {
+            return { ok: false, message: '请填写整数参数。' };
+        }
+        if (N < 4 || N > 32) {
+            return { ok: false, message: '总队伍数范围应为 4 ~ 32。' };
+        }
+        if (M < 1 || M > 640) {
+            return { ok: false, message: '比赛轮数范围应为 1 ~ 640。' };
+        }
+        if (K < 1 || K > 8) {
+            return { ok: false, message: '每轮开局数范围应为 1 ~ 8。' };
+        }
+        if (4 * K > N) {
+            return { ok: false, message: '需满足 4 × K ≤ N。' };
+        }
+        if (iterations < 1 || iterations > 10000) {
+            return { ok: false, message: '优化次数范围应为 1 ~ 10000。' };
+        }
+
+        return { ok: true, values: { N, M, K, iterations } };
+    }
+
+    updateInputState() {
+        const validation = this.getValidatedParams();
+
+        if (this.isGenerating) {
+            this.generateBtn.disabled = true;
+            if (this.randomizeBtn) this.randomizeBtn.disabled = true;
+            if (this.exportCsvBtn) this.exportCsvBtn.disabled = true;
+            this.generateBtn.textContent = '计算中...';
+            this.setHint('正在计算，请稍候...', 'success');
+            return;
+        }
+
+        if (!validation.ok) {
+            this.generateBtn.disabled = true;
+            if (this.randomizeBtn) this.randomizeBtn.disabled = !this.currentResult;
+            if (this.exportCsvBtn) this.exportCsvBtn.disabled = !this.currentResult;
+            this.generateBtn.textContent = '生成赛程';
+            this.setHint(validation.message, 'error');
+            return;
+        }
+
+        this.generateBtn.disabled = false;
+        if (this.randomizeBtn) this.randomizeBtn.disabled = !this.currentResult;
+        if (this.exportCsvBtn) this.exportCsvBtn.disabled = !this.currentResult;
+        this.generateBtn.textContent = '生成赛程';
+        this.setHint('参数有效，可开始生成。', 'success');
+    }
+
+    setHint(message, type) {
+        if (!this.inputHint) {
+            return;
+        }
+        this.inputHint.textContent = message;
+        this.inputHint.classList.remove('error', 'success');
+        if (type) {
+            this.inputHint.classList.add(type);
+        }
     }
 
     /**
@@ -65,14 +171,21 @@ class ScheduleApp {
         }
 
         try {
-            const N = parseInt(this.teamCountInput.value || 10);
-            const M = parseInt(this.roundCountInput.value || 60);
-            const K = parseInt(this.matchPerRoundInput.value || 2);
-            const iterations = parseInt(this.iterationsInput?.value || 1);
+            const parsedTeamNames = this.parseTeamNames(this.teamNamesInput?.value || '');
+            if (parsedTeamNames.length > 0) {
+                this.teamCountInput.value = String(parsedTeamNames.length);
+            }
+
+            const validation = this.getValidatedParams();
+            if (!validation.ok) {
+                this.setHint(validation.message, 'error');
+                return;
+            }
+
+            const { N, M, K, iterations } = validation.values;
 
             this.isGenerating = true;
-            this.generateBtn.disabled = true;
-            this.generateBtn.textContent = "计算中...";
+            this.updateInputState();
 
             // 使用 setTimeout 让UI先响应
             setTimeout(() => {
@@ -95,29 +208,28 @@ class ScheduleApp {
                         N,
                         M,
                         K,
-                        result
+                        result,
+                        parsedTeamNames
                     );
                     this.currentResult = result;
-                    this.currentConfig = { N, M, K };
+                    this.currentConfig = { N, M, K, teamNames: parsedTeamNames };
                 } catch (error) {
                     alert(`错误：${error.message}`);
                 } finally {
                     this.isGenerating = false;
-                    this.generateBtn.disabled = false;
-                    this.generateBtn.textContent = "生成";
+                    this.updateInputState();
                 }
             }, 0);
         } catch (error) {
             alert(`错误：${error.message}`);
             this.isGenerating = false;
-            this.generateBtn.disabled = false;
-            this.generateBtn.textContent = "生成";
+            this.updateInputState();
         }
     }
 
     randomizeCurrentSchedule() {
         if (!this.currentResult || !Array.isArray(this.currentResult.schedule)) {
-            alert("请先生成赛程。");
+            alert('请先生成赛程。');
             return;
         }
 
@@ -137,7 +249,8 @@ class ScheduleApp {
             this.currentConfig.N,
             this.currentConfig.M,
             this.currentConfig.K,
-            this.currentResult
+            this.currentResult,
+            this.currentConfig.teamNames || []
         );
     }
 
@@ -149,11 +262,11 @@ class ScheduleApp {
 
     exportCurrentTableToCsv() {
         if (!this.currentResult || !Array.isArray(this.currentResult.schedule)) {
-            alert("请先生成赛程。");
+            alert('请先生成赛程。');
             return;
         }
 
-        const { K } = this.currentConfig;
+        const { K, N, M } = this.currentConfig;
         const headers = ['轮次'];
         for (let i = 1; i <= K; i++) {
             headers.push(`第${i}局_1`, `第${i}局_2`, `第${i}局_3`, `第${i}局_4`);
@@ -163,7 +276,7 @@ class ScheduleApp {
         this.currentResult.schedule.forEach((round, roundIndex) => {
             const row = [`第${roundIndex + 1}轮`];
             round.forEach(match => {
-                const displayMatch = match.map(team => team + 1);
+                const displayMatch = match.map(team => this.getTeamDisplayName(team, this.currentConfig.teamNames || []));
                 row.push(displayMatch[0], displayMatch[1], displayMatch[2], displayMatch[3]);
             });
             rows.push(row);
@@ -177,7 +290,7 @@ class ScheduleApp {
         const url = URL.createObjectURL(blob);
         const link = document.createElement('a');
         link.href = url;
-        link.download = `schedule_N${this.currentConfig.N}_M${this.currentConfig.M}_K${this.currentConfig.K}.csv`;
+        link.download = `schedule_N${N}_M${M}_K${K}.csv`;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
@@ -191,6 +304,34 @@ class ScheduleApp {
             [copied[i], copied[j]] = [copied[j], copied[i]];
         }
         return copied;
+    }
+
+    parseTeamNames(rawText) {
+        if (!rawText || !rawText.trim()) {
+            return [];
+        }
+
+        const parts = rawText
+            .split(/[\n,，、|｜]+/)
+            .map(item => item.trim())
+            .filter(Boolean);
+
+        const unique = [];
+        const seen = new Set();
+        for (const name of parts) {
+            if (!seen.has(name)) {
+                seen.add(name);
+                unique.push(name);
+            }
+        }
+        return unique;
+    }
+
+    getTeamDisplayName(teamIndex, teamNames) {
+        if (Array.isArray(teamNames) && teamNames[teamIndex]) {
+            return teamNames[teamIndex];
+        }
+        return String(teamIndex + 1);
     }
 }
 

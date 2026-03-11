@@ -46,9 +46,9 @@ class ScheduleRenderer {
      * @param {number} roundCount - 比赛轮数
      * @param {number} matchPerRound - 每轮开局数
      */
-    render(schedule, encounters, gamesPlayed, teamCount, roundCount, matchPerRound, fullResult) {
+    render(schedule, encounters, gamesPlayed, teamCount, roundCount, matchPerRound, fullResult, teamNames = []) {
         this.renderStats(encounters, gamesPlayed, teamCount, fullResult);
-        this.renderScheduleTable(schedule, matchPerRound);
+        this.renderScheduleTable(schedule, matchPerRound, teamNames);
         this.resultsArea.style.display = 'block';
         
         // 隐藏进度条
@@ -72,7 +72,7 @@ class ScheduleRenderer {
                 <p style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #dee2e6;">
                     <strong>优化次数</strong>：${fullResult.iterations}<br>
                     <span style="font-size: 0.9em; color: #28a745;">最佳最大碰撞：${fullResult.optimizationInfo.maxEncounter}</span><br>
-                    <span style="font-size: 0.9em; color: #17a2b8;">同分比较值（最小相遇）：${fullResult.optimizationInfo.minEncounter}</span>
+                    <span style="font-size: 0.9em; color: #17a2b8;">同分比较值（碰撞方差）：${fullResult.optimizationInfo.encounterVariance.toFixed(4)}</span>
                 </p>
             `;
         }
@@ -114,9 +114,9 @@ class ScheduleRenderer {
      * @param {Array<Array<Array<number>>>} schedule - 赛程
      * @param {number} matchPerRound - 每轮开局数
      */
-    renderScheduleTable(schedule, matchPerRound) {
+    renderScheduleTable(schedule, matchPerRound, teamNames = []) {
         this.renderTableHead(matchPerRound);
-        this.renderTableBody(schedule);
+        this.renderTableBody(schedule, teamNames);
     }
 
     /**
@@ -136,12 +136,12 @@ class ScheduleRenderer {
      * 渲染表格体
      * @private
      */
-    renderTableBody(schedule) {
+    renderTableBody(schedule, teamNames = []) {
         let tbody = '';
         schedule.forEach((round, index) => {
             let row = `<tr><td><strong>第 ${index + 1} 轮</strong></td>`;
             round.forEach((match, matchIndex) => {
-                const displayMatch = match.map(t => t + 1);
+                const displayMatch = match.map(t => this.getTeamLabel(t, teamNames));
                 const tdClass = matchIndex === round.length - 1 ? 'match-cell-last' : 'match-cell';
                 row += `<td class="${tdClass}">
                     <div class="team-grid">
@@ -156,5 +156,12 @@ class ScheduleRenderer {
             tbody += row;
         });
         this.scheduleBody.innerHTML = tbody;
+    }
+
+    getTeamLabel(teamIndex, teamNames) {
+        if (Array.isArray(teamNames) && teamNames[teamIndex]) {
+            return teamNames[teamIndex];
+        }
+        return String(teamIndex + 1);
     }
 }
