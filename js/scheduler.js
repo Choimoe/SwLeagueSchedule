@@ -89,6 +89,19 @@ class ScheduleGenerator {
     }
 
     /**
+     * 原地打乱数组
+     * @param {Array} array - 待打乱数组
+     * @returns {Array} 打乱后的原数组
+     */
+    shuffleArray(array) {
+        for (let i = array.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [array[i], array[j]] = [array[j], array[i]];
+        }
+        return array;
+    }
+
+    /**
      * 生成赛程
      * @returns {Object} 包含schedule、encounters、gamesPlayed的对象和质量指标
      */
@@ -221,6 +234,9 @@ class ScheduleGenerator {
             const remaining = targetAppearances - this.gamesPlayed[i];
             teamsWithRemaining.push({ team: i, remaining });
         }
+
+        // 先随机打乱，再按剩余出场次数排序，使相同剩余次数的队伍随机选取
+        this.shuffleArray(teamsWithRemaining);
         
         // 按剩余出场次数降序排序（需要出场最多的队伍优先）
         teamsWithRemaining.sort((a, b) => b.remaining - a.remaining);
@@ -247,8 +263,7 @@ class ScheduleGenerator {
         }
         
         // 打乱队伍顺序以增加随机性
-        let selectedPool = [...selectedTeams];
-        selectedPool.sort(() => Math.random() - 0.5);
+        let selectedPool = this.shuffleArray([...selectedTeams]);
         let roundMatches = [];
 
         // 将这 teamsPerRound 支队伍分配到 K 个小局中
@@ -290,8 +305,8 @@ class ScheduleGenerator {
      * @returns {number} 候选队伍在池中的索引
      */
     findBestCandidate(currentMatch, candidatePool) {
-        let bestIdx = -1;
         let minPenalty = Infinity;
+        let bestIndices = [];
 
         // 遍历候选池，计算惩罚值
         for (let k = 0; k < candidatePool.length; k++) {
@@ -305,11 +320,18 @@ class ScheduleGenerator {
 
             if (penalty < minPenalty) {
                 minPenalty = penalty;
-                bestIdx = k;
+                bestIndices = [k];
+            } else if (penalty === minPenalty) {
+                bestIndices.push(k);
             }
         }
 
-        return bestIdx;
+        if (bestIndices.length === 0) {
+            return -1;
+        }
+
+        const randomIndex = Math.floor(Math.random() * bestIndices.length);
+        return bestIndices[randomIndex];
     }
 
     /**
