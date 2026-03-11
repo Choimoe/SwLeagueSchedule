@@ -66,12 +66,108 @@ class ScheduleGenerator {
             this.schedule.push(roundMatches);
         }
 
-        return {
-            schedule: this.schedule,
-            encounters: this.encounters,
-            gamesPlayed: this.gamesPlayed,
-            quality: this.calculateQuality()
-        };
+            const quality = this.calculateQuality();
+            return {
+                schedule: this.schedule,
+                encounters: this.encounters,
+                gamesPlayed: this.gamesPlayed,
+                quality: quality,
+                stats: this.getDetailedStats(quality)
+            };
+        }
+
+        /**
+         * 多次生成赛程并返回最优解
+         * @param {number} iterations - 计算次数
+         * @param {Function} progressCallback - 进度回调函数(currentIter, totalIter)
+         * @returns {Object} 最优赛程结果
+         */
+        generateOptimal(iterations = 100, progressCallback = null) {
+            let bestResult = null;
+            let bestScore = {
+                maxEncounter: Infinity,
+                minEncounter: -Infinity
+            };
+
+            for (let iter = 0; iter < iterations; iter++) {
+                // 重置状态
+                this.initializeDataStructures();
+            
+                // 生成新的赛程
+                const result = this.generate();
+            
+                // 比较质量：先比较maxEncounter（越小越好），再比较minEncounter（越大越好）
+                const isCurrentBetter = this.compareQuality(result.stats, bestScore);
+            
+                if (isCurrentBetter) {
+                    bestResult = result;
+                    bestScore = {
+                        maxEncounter: result.stats.maxEncounter,
+                        minEncounter: result.stats.minEncounter
+                    };
+                }
+
+                // 调用进度回调
+                if (progressCallback) {
+                    progressCallback(iter + 1, iterations);
+                }
+            }
+
+            // 添加迭代信息
+            bestResult.iterations = iterations;
+            bestResult.optimizationInfo = {
+                maxEncounter: bestScore.maxEncounter,
+                minEncounter: bestScore.minEncounter
+            };
+
+            return bestResult;
+        }
+
+        /**
+         * 比较两个解的质量
+         * @param {Object} current - 当前解的统计信息
+         * @param {Object} best - 最佳解的统计信息
+         * @returns {boolean} 当前解是否更优
+         */
+        compareQuality(current, best) {
+            // 首先比较相遇碰撞度最大值（越小越好）
+            if (current.maxEncounter < best.maxEncounter) {
+                return true;
+            }
+            if (current.maxEncounter > best.maxEncounter) {
+                return false;
+            }
+        
+            // 相遇碰撞度最大值相同时，比较最小值（越大越好）
+            if (current.minEncounter > best.minEncounter) {
+                return true;
+            }
+        
+            return false;
+        }
+
+        /**
+         * 获取详细的统计信息
+         * @private
+         * @param {number} maxEncounter - 相遇碰撞度最大值
+         * @returns {Object} 统计信息
+         */
+        getDetailedStats(maxEncounter) {
+            let minEncounter = Infinity;
+            for (let i = 0; i < this.teamCount; i++) {
+                for (let j = i + 1; j < this.teamCount; j++) {
+                    if (this.encounters[i][j] < minEncounter) {
+                        minEncounter = this.encounters[i][j];
+                    }
+                }
+            }
+        
+            return {
+                maxGames: Math.max(...this.gamesPlayed),
+                minGames: Math.min(...this.gamesPlayed),
+                maxEncounter,
+                minEncounter
+            };
     }
 
     /**
