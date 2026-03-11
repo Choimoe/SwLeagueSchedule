@@ -9,7 +9,7 @@
 <body>
 <div class="container">
     <h1>🏆 四人局团队赛程编排器</h1>
-    <p>基于贪心启发式算法，自动平衡出场次数并最小化队伍重复相遇率。</p>
+    <p>目标：最小化相遇碰撞度。</p>
     <div class="input-group">
         <div class="input-item">
             <label for="teamCount">总队伍数 (N)</label>
@@ -27,14 +27,16 @@
             <label for="iterations">优化次数</label>
             <input type="number" id="iterations" value="1" min="1" max="10000">
         </div>
-        <button id="generateBtn">生成赛程</button>
+        <button id="generateBtn">生成</button>
+        <button id="randomizeBtn" type="button">随机重排</button>
+        <button id="exportCsvBtn" type="button">导出 CSV</button>
     </div>
-    <div id="progressArea" style="display: none; margin-top: 15px; padding: 15px; background-color: #f0f7ff; border-radius: 6px;"></div>
-    <div id="resultArea" style="display: none;">
-        <h2>📊 编排统计</h2>
+    <div id="progressArea" class="progress-area"></div>
+    <div id="resultArea" class="result-area">
+        <h2>📊 统计</h2>
         <div class="stats-box" id="statsArea"></div>
-        <h2>📅 详细赛程</h2>
-        <div style="overflow-x: auto;">
+        <h2>📅 赛程</h2>
+        <div class="table-wrap">
             <table id="scheduleTable">
                 <thead>
                     <tr id="scheduleHead"></tr>

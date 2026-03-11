@@ -82,3 +82,51 @@ th {
     padding: 15px;
     border-radius: 6px;
 }
+
+.progress-area {
+    display: none;
+    margin-top: 15px;
+    padding: 15px;
+    background-color: #f0f7ff;
+    border-radius: 6px;
+}
+
+.result-area {
+    display: none;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+#randomizeBtn,
+#exportCsvBtn {
+    background-color: #6c757d;
+}
+
+#randomizeBtn:hover,
+#exportCsvBtn:hover {
+    background-color: #545b62;
+}
+
+.match-cell {
+    border-right: 3px double #adb5bd;
+}
+
+.match-cell-last {
+    border-right: 1px solid #dee2e6;
+}
+
+.team-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(42px, 1fr));
+    gap: 6px;
+}
+
+.team-box {
+    border: 1px solid #ced4da;
+    border-radius: 4px;
+    background: #fff;
+    padding: 4px 0;
+    font-weight: 600;
+}

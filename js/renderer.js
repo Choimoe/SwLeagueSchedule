@@ -66,27 +66,21 @@ class ScheduleRenderer {
     renderStats(encounters, gamesPlayed, teamCount, fullResult) {
         const stats = this.calculateStats(encounters, gamesPlayed, teamCount);
         
-        const isBalanced = stats.maxGames === stats.minGames;
-        const balanceStatus = isBalanced 
-            ? `✓ 完美均衡：每支队伍出场 ${stats.maxGames} 次`
-            : `✗ 差值 ${stats.maxGames - stats.minGames}（最高 ${stats.maxGames} 次，最低 ${stats.minGames} 次）`;
-        
         let optimizationInfo = '';
         if (fullResult && fullResult.iterations) {
             optimizationInfo = `
                 <p style="margin-top: 12px; padding-top: 12px; border-top: 1px solid #dee2e6;">
-                    <strong>🏆 优化结果</strong>（从 ${fullResult.iterations} 次计算中选取）<br>
-                    <span style="font-size: 0.9em; color: #28a745;">✓ 最优相遇碰撞度：${fullResult.optimizationInfo.maxEncounter}</span><br>
-                    <span style="font-size: 0.9em; color: #17a2b8;">◆ 相遇最少次数：${fullResult.optimizationInfo.minEncounter}</span>
+                    <strong>优化次数</strong>：${fullResult.iterations}<br>
+                    <span style="font-size: 0.9em; color: #28a745;">最佳最大碰撞：${fullResult.optimizationInfo.maxEncounter}</span><br>
+                    <span style="font-size: 0.9em; color: #17a2b8;">同分比较值（最小相遇）：${fullResult.optimizationInfo.minEncounter}</span>
                 </p>
             `;
         }
         
         const statsHtml = `
-            <p><strong>📊 出场均衡性：</strong>${balanceStatus}</p>
-            <p><strong>🎯 相遇碰撞度评分（越小越好）：</strong><span style="color: #d9534f; font-size: 1.1em; font-weight: bold;">${stats.maxEncounter}</span></p>
+            <p><strong>碰撞评分</strong>（越小越好）：<span style="color: #d9534f; font-size: 1.1em; font-weight: bold;">${stats.maxEncounter}</span></p>
             <p style="margin-bottom: 0; font-size: 0.9em; color: #666;">
-                相遇范围：最多 ${stats.maxEncounter} 次，最少 ${stats.minEncounter} 次
+                相遇范围：${stats.minEncounter} ~ ${stats.maxEncounter}
             </p>
             ${optimizationInfo}
         `;
@@ -130,9 +124,10 @@ class ScheduleRenderer {
      * @private
      */
     renderTableHead(matchPerRound) {
-        let thead = '<th>轮次 \\ 小局</th>';
+        let thead = '<th>轮次</th>';
         for (let i = 1; i <= matchPerRound; i++) {
-            thead += `<th>第 ${i} 局</th>`;
+            const cls = i === matchPerRound ? '' : ' class="match-cell"';
+            thead += `<th${cls}>${i}局</th>`;
         }
         this.scheduleHead.innerHTML = thead;
     }
@@ -145,12 +140,17 @@ class ScheduleRenderer {
         let tbody = '';
         schedule.forEach((round, index) => {
             let row = `<tr><td><strong>第 ${index + 1} 轮</strong></td>`;
-            round.forEach(match => {
-                // 队伍编号从 1 开始显示
-                const displayMatch = match
-                    .map(t => t + 1)
-                    .sort((a, b) => a - b);
-                row += `<td>${displayMatch.join(', ')}</td>`;
+            round.forEach((match, matchIndex) => {
+                const displayMatch = match.map(t => t + 1);
+                const tdClass = matchIndex === round.length - 1 ? 'match-cell-last' : 'match-cell';
+                row += `<td class="${tdClass}">
+                    <div class="team-grid">
+                        <div class="team-box">${displayMatch[0]}</div>
+                        <div class="team-box">${displayMatch[1]}</div>
+                        <div class="team-box">${displayMatch[2]}</div>
+                        <div class="team-box">${displayMatch[3]}</div>
+                    </div>
+                </td>`;
             });
             row += '</tr>';
             tbody += row;
